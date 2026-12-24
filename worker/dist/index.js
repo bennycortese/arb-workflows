@@ -22,7 +22,7 @@ function registerWorkflow(wf) {
             kalshiWS.watch(node.config.marketTicker, wf.id, node.id);
         }
         else if (node.type === 'polymarket' && node.config?.marketSlug) {
-            polyWS.watch(node.config.marketSlug, wf.id, node.id);
+            polyWS.watch(node.config.marketSlug, wf.id, node.id, node.config.outcomeIndex);
         }
     }
 }
