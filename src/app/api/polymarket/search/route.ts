@@ -45,13 +45,20 @@ async function fetchByMarketSlug(slug: string): Promise<any | null> {
   return markets[0] ?? null;
 }
 
-/** Full-text search across events, return their markets */
+/** Full-text search across open events, return their markets.
+ *  Must use /public-search: /events silently ignores a `search` parameter.
+ */
 async function textSearch(q: string): Promise<any[]> {
-  const url = `${GAMMA}/events?search=${encodeURIComponent(q)}&limit=5&active=true&closed=false`;
+  const url = `${GAMMA}/public-search?q=${encodeURIComponent(q)}&limit_per_type=5&events_status=active`;
   const res = await gFetch(url);
-  if (!res.ok) return [];
-  const events: any[] = await res.json();
-  return events.flatMap((e: any) => e.markets || []);
+  if (!res.ok) throw new Error(`Polymarket search failed (${res.status})`);
+  const data: { events?: any[] | null } = await res.json();
+  return (data.events ?? []).flatMap((e: any) => e.markets || []);
+}
+
+/** Open events can still contain markets that have already ended */
+function openMarkets(markets: any[]): any[] {
+  return markets.filter(m => m.closed !== true);
 }
 
 export async function GET(request: NextRequest) {
@@ -66,15 +73,15 @@ export async function GET(request: NextRequest) {
 
     // Strategy 1: try as event slug (covers pasted event URLs and bare event slugs)
     const byEvent = await fetchByEventSlug(slug);
-    if (byEvent) return NextResponse.json({ markets: byEvent });
+    if (byEvent) return NextResponse.json({ markets: openMarkets(byEvent) });
 
     // Strategy 2: try as a market slug
     const byMarket = await fetchByMarketSlug(slug);
-    if (byMarket) return NextResponse.json({ markets: [byMarket] });
+    if (byMarket) return NextResponse.json({ markets: openMarkets([byMarket]) });
 
     // Strategy 3: full-text search
     const searched = await textSearch(slug);
-    return NextResponse.json({ markets: searched });
+    return NextResponse.json({ markets: openMarkets(searched) });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
