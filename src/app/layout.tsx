@@ -5,28 +5,16 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.marketping.ai'),
   title: {
-    default: 'Kalshi & Polymarket Alerts | MarketPing',
+    default: 'Kalshi & Polymarket Price Alerts | MarketPing',
     template: '%s | MarketPing',
   },
-  description: 'Create automated Kalshi and Polymarket price alerts for Discord, Telegram, Slack, email, SMS, and webhooks. No-code prediction market monitoring.',
-  keywords: [
-    'Kalshi alerts',
-    'Polymarket alerts',
-    'prediction market alerts',
-    'prediction market automation',
-    'Kalshi price alerts',
-    'Polymarket price alerts',
-  ],
+  description: 'Get a message when a Kalshi or Polymarket market hits your price. Free alerts by email or Telegram, plus Discord, Slack, SMS and webhooks on Pro.',
   applicationName: 'MarketPing',
   authors: [{ name: 'Benjamin Cortese' }],
   creator: 'MarketPing',
   publisher: 'MarketPing',
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
-    url: '/',
     siteName: 'MarketPing',
     title: 'Kalshi & Polymarket Price Alerts | MarketPing',
     description: 'Monitor prediction market prices and send automated alerts to Discord, Telegram, Slack, email, SMS, or any webhook.',

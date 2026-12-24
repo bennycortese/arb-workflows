@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 600;
+
 const sections = [
   {
     title: 'One workflow for market monitoring and notification',

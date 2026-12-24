@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { normalizeMarketIdentifier } from '../../lib/marketInput';
 import { DirectionField } from '../shared/fields';
+import { SelectedMarket, useQuote } from '../../markets/SelectedMarket';
 
 interface Props {
   config: KalshiConfig;
@@ -17,6 +18,8 @@ interface Props {
 export function KalshiNodeConfig({ config, onChange }: Props) {
   const set = (key: keyof KalshiConfig, value: string) =>
     onChange({ ...config, [key]: value });
+
+  const quote = useQuote(config.marketTicker ? { platform: 'kalshi', id: config.marketTicker, outcomeIndex: 0 } : null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<MarketResult[]>([]);
@@ -105,7 +108,7 @@ export function KalshiNodeConfig({ config, onChange }: Props) {
   return (
     <div className="space-y-4" ref={containerRef} style={{ position: 'relative' }}>
       <div>
-        <Label>Market Ticker</Label>
+        <Label>Market</Label>
         {!config.marketTicker && (
           <>
             <input
@@ -138,21 +141,7 @@ export function KalshiNodeConfig({ config, onChange }: Props) {
         )}
 
         {config.marketTicker && (
-          <div className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2"
-            style={{ background: 'rgba(52,211,153,0.05)', border: '1px solid rgba(52,211,153,0.12)' }}>
-            <span className="text-[10px] font-mono text-emerald-400/90 flex-1 truncate">{config.marketTicker}</span>
-            <button
-              type="button"
-              className="nodrag nopan text-white/20 hover:text-white/50 transition-colors flex-shrink-0"
-              onClick={() => set('marketTicker', '')}
-              onPointerDown={e => e.stopPropagation()}
-              onMouseDown={e => e.stopPropagation()}
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
+          <SelectedMarket id={config.marketTicker} quote={quote} onClear={() => set('marketTicker', '')} />
         )}
       </div>
 
@@ -179,7 +168,7 @@ export function KalshiNodeConfig({ config, onChange }: Props) {
 
       <Card className="bg-emerald-500/5 border-emerald-500/15 p-3">
         <p className="text-xs text-emerald-400/80">
-          Triggers when <span className="font-semibold font-mono">{config.marketTicker || 'market'}</span> YES price
+          Triggers when <span className="font-semibold font-mono">{quote?.title ?? (config.marketTicker || 'market')}</span> YES price
           is <span className="font-semibold">{config.direction}</span>{' '}
           <span className="font-mono font-semibold">{(parseFloat(config.priceThreshold) * 100).toFixed(0)}¢</span>
         </p>

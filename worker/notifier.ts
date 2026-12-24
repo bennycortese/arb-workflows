@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { fillTemplate } from './template';
 import { fetchWithRetry } from './retry';
+import { connectedActions } from './delivery';
 
 type NodeType =
   | 'kalshi'
@@ -127,24 +128,6 @@ export async function notify(
 
   if (supabase) await logRun(supabase, workflow.id, results);
   return results;
-}
-
-function connectedActions(workflow: Workflow, sourceNodeId: string): WorkflowNode[] {
-  const actions = workflow.nodes.filter(node =>
-    node.type === 'discord' ||
-    node.type === 'email' ||
-    node.type === 'sms' ||
-    node.type === 'webhook' ||
-    node.type === 'telegram' ||
-    node.type === 'slack'
-  );
-  const edges = workflow.edges ?? [];
-  if (edges.length === 0) return actions;
-
-  const connectedIds = new Set(
-    edges.filter(edge => edge.source === sourceNodeId).map(edge => edge.target)
-  );
-  return actions.filter(action => connectedIds.has(action.id));
 }
 
 function notificationVars(sourceNode: WorkflowNode, price: number): Record<string, string> {

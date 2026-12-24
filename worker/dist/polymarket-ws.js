@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PolymarketWSManager = void 0;
 const ws_1 = __importDefault(require("ws"));
+const delivery_1 = require("./delivery");
 const notifier_1 = require("./notifier");
 const retry_1 = require("./retry");
 const WS_URL = 'wss://ws-subscriptions-clob.polymarket.com/ws/market';
@@ -226,6 +227,8 @@ class PolymarketWSManager {
             return;
         // The node was edited and we have not been told yet: this price is not its price
         if (node.config?.marketSlug !== slug || parseOutcomeIndex(node.config?.outcomeIndex) !== outcomeIndex)
+            return;
+        if (!(0, delivery_1.canDeliver)(wf, nodeId))
             return;
         const threshold = parseFloat(node.config?.priceThreshold ?? '0.5');
         const direction = node.config?.direction ?? 'any';

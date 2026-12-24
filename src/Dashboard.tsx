@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAtom, useSetAtom } from 'jotai';
 import { useUser, UserButton } from '@clerk/nextjs';
@@ -14,6 +15,10 @@ import {
   workflowsLoadedAtom, saveWorkflowAtom, deleteWorkflowAtom,
 } from './atoms';
 import { WorkflowGraph } from './lib/workflowGraph';
+import type { MarketEvent } from './lib/markets/types';
+import { nodeQuoteItem, useQuotes, type Quote, type QuoteItem } from './lib/markets/useQuotes';
+import { EventCard } from './markets/EventCard';
+import { WatchRow } from './markets/WatchRow';
 
 // ─── Node meta ────────────────────────────────────────────────────────────────
 const NODE_META: Record<string, { color: string; accent: string; label: string }> = {
@@ -21,6 +26,10 @@ const NODE_META: Record<string, { color: string; accent: string; label: string }
   polymarket: { color: '#3b82f6', accent: 'rgba(59,130,246,0.18)', label: 'Poly' },
   discord:    { color: '#818cf8', accent: 'rgba(129,140,248,0.18)', label: 'Discord' },
   email:      { color: '#f87171', accent: 'rgba(248,113,113,0.18)', label: 'Email' },
+  sms:        { color: '#4ade80', accent: 'rgba(74,222,128,0.18)', label: 'SMS' },
+  webhook:    { color: '#22d3ee', accent: 'rgba(34,211,238,0.18)', label: 'Webhook' },
+  telegram:   { color: '#38bdf8', accent: 'rgba(56,189,248,0.18)', label: 'Telegram' },
+  slack:      { color: '#c084fc', accent: 'rgba(192,132,252,0.18)', label: 'Slack' },
 };
 
 // ─── Mini canvas ──────────────────────────────────────────────────────────────
@@ -141,8 +150,9 @@ function MiniCanvas({ nodes, edges }: { nodes: WorkflowNode[]; edges?: WorkflowE
 }
 
 // ─── Workflow card ─────────────────────────────────────────────────────────────
-function WorkflowCard({ workflow, onDelete, onToggle, onOpen }: {
+function WorkflowCard({ workflow, quotes, onDelete, onToggle, onOpen }: {
   workflow: Workflow;
+  quotes: Record<string, Quote>;
   onDelete: () => void;
   onToggle: () => void;
   onOpen: () => void;
@@ -150,6 +160,7 @@ function WorkflowCard({ workflow, onDelete, onToggle, onOpen }: {
   const t = useTranslations('dashboard');
   const isError = workflow.lastStatus === 'error';
   const isLive  = workflow.enabled && !isError;
+  const watched = workflow.nodes.filter(n => n.type === 'kalshi' || n.type === 'polymarket');
 
   return (
     <div className="workflow-card group" onClick={onOpen}>
@@ -170,12 +181,21 @@ function WorkflowCard({ workflow, onDelete, onToggle, onOpen }: {
               onClick={onToggle}
               className={`wf-toggle ${workflow.enabled ? 'wf-toggle-on' : 'wf-toggle-off'}`}
               title={workflow.enabled ? t('disableWorkflow') : t('enableWorkflow')}
+              role="switch"
+              aria-checked={workflow.enabled}
+              aria-label={`${workflow.name}: alerts ${workflow.enabled ? 'on' : 'off'}`}
             >
               <span className={`wf-toggle-knob ${workflow.enabled ? 'knob-on' : 'knob-off'}`} />
             </button>
           </div>
         </div>
-        <div className="flex items-center justify-between mt-1.5">
+        {watched.length > 0 && (
+          <div className="mt-3 space-y-3">
+            {watched.slice(0, 2).map(node => <WatchRow key={node.id} node={node} quotes={quotes} />)}
+            {watched.length > 2 && <p className="text-[11px] text-white/55">{watched.length - 2} more markets</p>}
+          </div>
+        )}
+        <div className="flex items-center justify-between mt-3">
           <span className="wf-card-meta">
             {workflow.nodes.length === 0
               ? t('noNodes')
@@ -186,6 +206,7 @@ function WorkflowCard({ workflow, onDelete, onToggle, onOpen }: {
             onClick={e => { e.stopPropagation(); onDelete(); }}
             className="wf-delete-btn"
             title={t('deleteWorkflow')}
+            aria-label={`${t('deleteWorkflow')}: ${workflow.name}`}
           >
             ×
           </button>
@@ -332,20 +353,49 @@ function NewWorkflowModal({ onClose, onCreate }: {
 // ─── Empty state ───────────────────────────────────────────────────────────────
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   const t = useTranslations('dashboard');
+  const [popular, setPopular] = useState<MarketEvent[]>([]);
+  useEffect(() => {
+    fetch('/api/markets/list')
+      .then(r => (r.ok ? r.json() : { events: [] }))
+      .then(d => setPopular((d.events as MarketEvent[]).filter(e => e.category !== 'Sports').slice(0, 6)))
+      .catch(() => {});
+  }, []);
   return (
-    <div className="empty-state">
-      <div className="empty-icon">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#06b6d4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+    <div className="mx-auto max-w-4xl py-10">
+      <div className="text-center">
+        <h3 className="text-white font-semibold text-xl mb-2">{t('emptyTitle')}</h3>
+        <p className="text-white/60 text-sm mb-6 mx-auto max-w-sm leading-relaxed">{t('emptySubtitle')}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href="/markets" className="inline-flex h-10 items-center rounded-lg bg-cyan-500 px-5 text-sm font-semibold text-black hover:bg-cyan-400">{t('emptyAction')}</Link>
+          <Button variant="outline" onClick={onCreate}>Build one from scratch</Button>
+        </div>
       </div>
-      <h3 className="text-white font-semibold text-lg mb-2">{t('emptyTitle')}</h3>
-      <p className="text-white/40 text-sm mb-6 max-w-xs text-center leading-relaxed">
-        {t('emptySubtitle')}
-      </p>
-      <Button variant="primary" onClick={onCreate}>
-        {t('emptyAction')}
-      </Button>
+      {popular.length > 0 && (
+        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {popular.map(event => <EventCard key={`${event.platform}:${event.id}`} event={event} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DeleteModal({ workflow, onClose, onConfirm }: { workflow: Workflow; onClose: () => void; onConfirm: () => void }) {
+  const tc = useTranslations('common');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-overlay px-4" onClick={onClose}>
+      <div className="modal-panel" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" onClick={e => e.stopPropagation()}>
+        <h2 id="delete-title" className="text-white font-semibold text-base mb-1">Delete “{workflow.name}”?</h2>
+        <p className="text-white/65 text-sm mb-5 leading-6">Its alerts stop and its history is removed. You can’t undo this.</p>
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" size="sm" autoFocus onClick={onClose}>{tc('cancel')}</Button>
+          <Button variant="destructive" size="sm" onClick={onConfirm}>{tc('delete')}</Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -361,6 +411,7 @@ export default function Dashboard() {
   const saveWorkflow = useSetAtom(saveWorkflowAtom);
   const deleteWorkflowRemote = useSetAtom(deleteWorkflowAtom);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<Workflow | null>(null);
   const [search, setSearch] = useState('');
   const [portalLoading, setPortalLoading] = useState(false);
   const [accountPlan, setAccountPlan] = useState<'free' | 'pro' | null>(null);
@@ -455,6 +506,12 @@ export default function Dashboard() {
     router.push(`/workflow/${id}`);
   }
 
+  const watchedItems = useMemo(
+    () => workflows.flatMap(w => w.nodes.map(nodeQuoteItem)).filter((i): i is QuoteItem => i !== null),
+    [workflows],
+  );
+  const quotes = useQuotes(watchedItems);
+
   const filtered = search
     ? workflows.filter(w => w.name.toLowerCase().includes(search.toLowerCase()))
     : workflows;
@@ -462,7 +519,6 @@ export default function Dashboard() {
   const stats = [
     { label: t('statWorkflows'), value: workflows.length },
     { label: t('statActive'),    value: workflows.filter(w => w.enabled).length },
-    { label: t('statNodes'),     value: workflows.reduce((a, w) => a + w.nodes.length, 0) },
     { label: t('statMarkets'),   value: workflows.reduce((a, w) => a + w.nodes.filter(n => n.type === 'kalshi' || n.type === 'polymarket').length, 0) },
   ];
 
@@ -489,6 +545,12 @@ export default function Dashboard() {
             </svg>
             <span>{t('title')}</span>
           </button>
+          <Link href="/markets" className="db-nav-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 17l6-6 4 4 8-8M15 7h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <span>Live markets</span>
+          </Link>
         </nav>
 
         <div className="db-sidebar-footer">
@@ -578,7 +640,8 @@ export default function Dashboard() {
                 <WorkflowCard
                   key={wf.id}
                   workflow={wf}
-                  onDelete={() => deleteWorkflow(wf.id)}
+                  quotes={quotes}
+                  onDelete={() => setDeleting(wf)}
                   onToggle={() => toggleWorkflow(wf.id)}
                   onOpen={() => openWorkflow(wf.id)}
                 />
@@ -588,6 +651,13 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {deleting && (
+        <DeleteModal
+          workflow={deleting}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => { deleteWorkflow(deleting.id); setDeleting(null); }}
+        />
+      )}
       {creating && (
         <NewWorkflowModal
           onClose={() => setCreating(false)}

@@ -382,7 +382,7 @@
 
 /* ── Run history panel ───────────────────────────────────────────────────── */
 .db-run-history {
-  margin: 0 24px 16px;
+  margin: 16px 24px 0;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 12px;
@@ -1080,4 +1080,27 @@
   background: rgba(248,113,113,0.18);
   border-color: rgba(248,113,113,0.5);
   color: #f87171;
+}
+
+/* ── Dashboard on phones: the sidebar becomes a bottom bar ───────────────── */
+@media (max-width: 767px) {
+  .db-root { flex-direction: column-reverse; height: 100dvh; }
+  .db-sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    border-right: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .db-logo { display: none; }
+  .db-nav { flex-direction: row; }
+  .db-nav-item { width: auto; min-height: 44px; }
+  .db-sidebar-footer { margin: 0; padding: 0 0 0 10px; border-top: none; }
+  .db-topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .db-topbar-title { display: none; }
+  .db-search-box { max-width: none; }
+  .db-stats-strip { padding: 10px 14px; overflow-x: auto; }
+  .db-run-history { margin: 12px 14px; }
+  .db-canvas { padding: 14px; }
 }

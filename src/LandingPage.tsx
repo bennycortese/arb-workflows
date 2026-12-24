@@ -1,81 +1,45 @@
 import { Card } from './@/components/ui/card';
-import { LandingNavAccount, LandingPrimaryCta } from './LandingAuthActions';
+import Link from 'next/link';
+import { LandingPrimaryCta } from './LandingAuthActions';
+import { HOME_FAQS } from './homeFaqs';
+import { EventCard } from './markets/EventCard';
+import type { MarketEvent } from './lib/markets/types';
+import { SiteFooter } from './site/SiteFooter';
+import { SiteHeader } from './site/SiteHeader';
 import messages from '../messages/en.json';
 
-const navCopy = messages.nav;
 const landingCopy = messages.landing;
-const heroAccent = 'automated.';
-const heroTitle = landingCopy.heroTitle.replace(heroAccent, '');
 const outlineButtonClass =
   'inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg border border-white/[0.1] px-6 text-base font-medium text-white/70 transition-all hover:border-white/[0.15] hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
-// ── Navbar ────────────────────────────────────────────────────────────────────
-function Navbar({ initialSignedIn }: { initialSignedIn: boolean }) {
-  return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-background/95">
-      <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-md bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="#06b6d4"/>
-            </svg>
-          </div>
-          <span className="font-semibold text-white text-sm tracking-tight">{navCopy.brand}</span>
-          <span className="badge-teal text-[10px] px-1.5 py-0.5 rounded font-semibold tracking-wide ml-1" title="Early access — features and pricing may change">{navCopy.beta}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <a href="#nodes" className="text-white/70 hover:text-white text-sm transition-colors px-3 py-1.5">{navCopy.nodes}</a>
-          <a href="#how-it-works" className="text-white/70 hover:text-white text-sm transition-colors px-3 py-1.5">{navCopy.howItWorks}</a>
-          <LandingNavAccount initialSignedIn={initialSignedIn} />
-        </div>
-      </div>
-    </nav>
-  );
-}
-
 // ── Hero ─────────────────────────────────────────────────────────────────────
-function Hero({ initialSignedIn }: { initialSignedIn: boolean }) {
+function Hero({ events }: { events: MarketEvent[] }) {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-14">
-      {/* Grid background */}
+    <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-grid-lines" />
       <div className="absolute inset-0 bg-radial-fade" />
-      <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 badge-teal text-xs px-3 py-1.5 rounded-full mb-8 font-semibold tracking-wide">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse-dot" />
-          {landingCopy.badge}
-        </div>
-
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.05]">
-          {heroTitle}<span className="gradient-text">{heroAccent}</span>
-        </h1>
-
-        <p className="text-lg md:text-xl text-white/70 mb-10 max-w-2xl mx-auto leading-relaxed">
-          {landingCopy.heroSubtitle}
-        </p>
-
-        <div className="flex items-center justify-center gap-3 flex-wrap">
-          <LandingPrimaryCta initialSignedIn={initialSignedIn} />
-          <a href="#how-it-works" className={outlineButtonClass}>{landingCopy.ctaSecondary}</a>
-        </div>
-
-        {/* Mini market ticker */}
-        <div className="mt-16 flex flex-col items-center gap-3">
-          <span className="text-[10px] uppercase tracking-widest text-white/60 font-semibold">Example markets</span>
-          <div className="flex items-center justify-center gap-4 flex-wrap">
-            {[
-              { label: 'Fed rate cut by June', price: '58¢', change: '+4', color: 'text-emerald-400' },
-              { label: 'US recession in 2026', price: '35¢', change: '+2', color: 'text-emerald-400' },
-              { label: 'S&P 500 above 5,500 EOY', price: '44¢', change: '-3', color: 'text-red-400' },
-            ].map(m => (
-              <div key={m.label} className="glass-card px-4 py-2.5 rounded-lg flex items-center gap-3">
-                <span className="text-xs text-white/70">{m.label}</span>
-                <span className="font-mono font-semibold text-sm text-white">{m.price}</span>
-                <span className={`font-mono text-xs ${m.color}`}>{m.change}</span>
-              </div>
-            ))}
+      <div className="relative z-10 mx-auto max-w-[1200px] px-4 pb-20 pt-16 sm:px-6 md:pt-24">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="badge-teal mb-6 inline-block rounded-full px-3 py-1.5 text-xs font-semibold">{landingCopy.badge}</p>
+          <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-6xl">{landingCopy.heroTitle}</h1>
+          <p className="mx-auto mb-8 mt-5 max-w-2xl text-lg leading-relaxed text-white/70">{landingCopy.heroSubtitle}</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <LandingPrimaryCta />
+            <a href="#how-it-works" className={outlineButtonClass}>{landingCopy.ctaSecondary}</a>
           </div>
         </div>
+
+        {events.length > 0 && (
+          <div className="mt-16">
+            <div className="mb-4 flex items-end justify-between gap-4">
+              <h2 className="text-lg font-bold text-white">Live odds right now</h2>
+              <Link href="/markets" className="text-sm font-medium text-cyan-400 hover:text-cyan-300">See all markets</Link>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {events.map(event => <EventCard key={`${event.platform}:${event.id}`} event={event} />)}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -133,7 +97,7 @@ const NODE_TYPES = [
       </svg>
     ),
     description: 'Send formatted alerts to any Discord channel via webhook. Use templates with market data variables.',
-    features: ['Webhook integration', 'Custom message templates', 'Instant delivery'],
+    features: ['Webhook integration', 'Custom message templates', 'Sent as soon as the price is reached'],
   },
   {
     id: 'email',
@@ -150,7 +114,7 @@ const NODE_TYPES = [
       </svg>
     ),
     description: 'Email alerts with rich templates. Send to yourself or a team distribution list when thresholds are crossed.',
-    features: ['Subject + body templates', 'Powered by AgentMail', 'Instant delivery'],
+    features: ['Subject + body templates', 'Sent as soon as the price is reached'],
   },
   {
     id: 'sms',
@@ -167,8 +131,8 @@ const NODE_TYPES = [
         <path d="M8 7h8M8 11h5" stroke="#4ade80" strokeWidth="1.5" strokeLinecap="round"/>
       </svg>
     ),
-    description: 'Text alerts to your phone the moment a threshold is crossed. Powered by Twilio.',
-    features: ['E.164 phone numbers', 'Custom message templates', 'Instant delivery'],
+    description: 'Get a text when your price is reached.',
+    features: ['International numbers', 'Custom message templates', 'Sent as soon as the price is reached'],
   },
   {
     id: 'webhook',
@@ -195,7 +159,7 @@ const NODE_TYPES = [
         <path d="M21 4L3 11l7 2.5M21 4l-4 16-7-6.5M21 4L10 13.5M10 13.5V19l3-3" stroke="#38bdf8" strokeWidth="1.5" strokeLinejoin="round"/>
       </svg>
     ),
-    description: 'Send instant alerts to a private chat or group through the MarketPing Telegram bot.',
+    description: 'Send alerts to a private chat or group through the MarketPing Telegram bot.',
     features: ['Private chats and groups', 'Custom message templates', 'Bot API delivery'],
   },
   {
@@ -217,9 +181,6 @@ function NodesSection() {
     <section id="nodes" className="landing-deferred section-border py-24 px-6">
       <div className="max-w-[1200px] mx-auto">
         <div className="text-center mb-16">
-          <div className="badge-teal inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full font-semibold tracking-wide mb-4">
-            {landingCopy.nodesSectionBadge}
-          </div>
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
             {landingCopy.nodesSectionTitle}
           </h2>
@@ -239,7 +200,7 @@ function NodesSection() {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-semibold text-white">{node.label}</span>
                     <span className={`${node.badgeClass} text-[10px] px-1.5 py-0.5 rounded font-semibold tracking-wide`}>
-                      {node.role.toUpperCase()}
+                      {node.role === 'Source' ? 'Market' : 'Channel'}
                     </span>
                   </div>
                   <p className="text-sm text-white/70 mb-3 leading-relaxed">{node.description}</p>
@@ -300,33 +261,11 @@ function HowItWorks() {
 }
 
 // ── FAQ ───────────────────────────────────────────────────────────────────────
-const FAQS = [
-  {
-    question: 'Can I create price alerts for Kalshi markets?',
-    answer: 'Yes. Search for a Kalshi event or paste its URL, choose a market, and set an above, below, or any-price threshold. MarketPing monitors the market and sends the alert through your selected action.',
-  },
-  {
-    question: 'Can I create Polymarket alerts?',
-    answer: 'Yes. MarketPing lets you search Polymarket events, select an outcome, and receive an alert when its price crosses your threshold.',
-  },
-  {
-    question: 'Where can prediction market alerts be sent?',
-    answer: 'MarketPing supports Discord, Telegram, Slack, email, SMS, and generic HTTPS webhooks for tools such as Zapier, Make, and n8n.',
-  },
-  {
-    question: 'Do I need to write code or use an API?',
-    answer: 'No. The visual workflow builder handles market monitoring, threshold logic, retries, and duplicate-alert prevention without code.',
-  },
-];
-
 function FAQSection() {
   return (
     <section className="landing-deferred section-border px-6 py-24">
       <div className="mx-auto max-w-3xl">
         <div className="mb-12 text-center">
-          <div className="badge-teal mb-4 inline-flex rounded-full px-3 py-1 text-xs font-semibold tracking-wide">
-            Prediction market alert FAQ
-          </div>
           <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
             Kalshi and Polymarket alert questions
           </h2>
@@ -335,7 +274,7 @@ function FAQSection() {
           </p>
         </div>
         <div className="space-y-3">
-          {FAQS.map(item => (
+          {HOME_FAQS.map(item => (
             <details
               key={item.question}
               className="group rounded-xl border border-white/[0.08] bg-white/[0.025] p-5"
@@ -356,7 +295,7 @@ function FAQSection() {
 }
 
 // ── CTA ───────────────────────────────────────────────────────────────────────
-function CTA({ initialSignedIn }: { initialSignedIn: boolean }) {
+function CTA() {
   return (
     <section className="landing-deferred section-border py-24 px-6">
       <div className="max-w-2xl mx-auto text-center">
@@ -364,51 +303,25 @@ function CTA({ initialSignedIn }: { initialSignedIn: boolean }) {
           {landingCopy.ctaSectionTitle}
         </h2>
         <p className="text-white/70 mb-8">{landingCopy.ctaSectionSubtitle}</p>
-        <LandingPrimaryCta initialSignedIn={initialSignedIn} />
+        <LandingPrimaryCta />
       </div>
     </section>
   );
 }
 
-// ── Footer ────────────────────────────────────────────────────────────────────
-function Footer() {
-  return (
-    <footer className="section-border py-10 px-6">
-      <div className="max-w-[1200px] mx-auto flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="#06b6d4"/>
-            </svg>
-          </div>
-          <span className="text-sm text-white/70">{navCopy.brand}</span>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/65">
-          <a href="/prediction-market-alerts" className="hover:text-white">Market alerts</a>
-          <a href="/kalshi-alerts" className="hover:text-white">Kalshi</a>
-          <a href="/polymarket-alerts" className="hover:text-white">Polymarket</a>
-          <a href="/telegram-prediction-market-alerts" className="hover:text-white">Telegram alerts</a>
-          <a href="/privacy" className="hover:text-white">Privacy</a>
-          <a href="/terms" className="hover:text-white">Terms</a>
-          <a href="mailto:bennycortese@gmail.com" className="hover:text-white">Support</a>
-        </div>
-        <p className="text-xs text-white/60">{landingCopy.footerDisclaimer}</p>
-      </div>
-    </footer>
-  );
-}
-
 // ── Page ─────────────────────────────────────────────────────────────────────
-export default function LandingPage({ initialSignedIn = false }: { initialSignedIn?: boolean }) {
+export default function LandingPage({ events }: { events: MarketEvent[] }) {
   return (
     <div className="min-h-screen bg-background">
-      <Navbar initialSignedIn={initialSignedIn} />
-      <Hero initialSignedIn={initialSignedIn} />
-      <NodesSection />
-      <HowItWorks />
-      <FAQSection />
-      <CTA initialSignedIn={initialSignedIn} />
-      <Footer />
+      <SiteHeader />
+      <main>
+        <Hero events={events} />
+        <HowItWorks />
+        <NodesSection />
+        <FAQSection />
+        <CTA />
+      </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { normalizeMarketIdentifier } from '../../lib/marketInput';
 import { DirectionField, OutcomeField } from '../shared/fields';
+import { SelectedMarket, useQuote } from '../../markets/SelectedMarket';
 
 interface Props {
   config: PolymarketConfig;
@@ -29,6 +30,10 @@ function parseOutcomes(raw: string): string[] {
 export function PolymarketNodeConfig({ config, onChange }: Props) {
   const set = (key: keyof PolymarketConfig, value: string) =>
     onChange({ ...config, [key]: value });
+
+  const quote = useQuote(config.marketSlug
+    ? { platform: 'polymarket', id: config.marketSlug, outcomeIndex: parseInt(config.outcomeIndex ?? '0', 10) || 0 }
+    : null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<PolyMarketResult[]>([]);
@@ -119,6 +124,15 @@ export function PolymarketNodeConfig({ config, onChange }: Props) {
     setResults([]);
   }
 
+  // A reopened workflow only stores the outcome's position, so its real name comes with the quote
+  const quotedLabels = quote?.outcomes.join('|') ?? '';
+  useEffect(() => {
+    if (!quotedLabels) return;
+    setOutcomeOptions(current => (current.map(o => o.label).join('|') === quotedLabels
+      ? current
+      : quotedLabels.split('|').map(label => ({ label, price: 0 }))));
+  }, [quotedLabels]);
+
   const selectedOutcome = outcomeOptions[parseInt(config.outcomeIndex ?? '0', 10)] ?? outcomeOptions[0];
 
   return (
@@ -157,21 +171,7 @@ export function PolymarketNodeConfig({ config, onChange }: Props) {
         )}
 
         {config.marketSlug && (
-          <div className="mt-2 flex items-center gap-2 rounded-lg px-3 py-2"
-            style={{ background: 'rgba(96,165,250,0.05)', border: '1px solid rgba(96,165,250,0.12)' }}>
-            <span className="text-[10px] font-mono text-blue-400/90 flex-1 truncate">{config.marketSlug}</span>
-            <button
-              type="button"
-              className="nodrag nopan text-white/20 hover:text-white/50 transition-colors flex-shrink-0"
-              onClick={() => set('marketSlug', '')}
-              onPointerDown={e => e.stopPropagation()}
-              onMouseDown={e => e.stopPropagation()}
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
+          <SelectedMarket id={config.marketSlug} quote={quote} onClear={() => set('marketSlug', '')} />
         )}
       </div>
 
@@ -206,7 +206,7 @@ export function PolymarketNodeConfig({ config, onChange }: Props) {
 
       <Card className="bg-blue-500/5 border-blue-500/15 p-3">
         <p className="text-xs text-blue-400/80">
-          Triggers when <span className="font-semibold font-mono">{config.marketSlug || 'market'}</span>{' '}
+          Triggers when <span className="font-semibold font-mono">{quote?.title ?? (config.marketSlug || 'market')}</span>{' '}
           <span className="font-semibold">{selectedOutcome?.label ?? 'Yes'}</span> price is{' '}
           <span className="font-semibold">{config.direction}</span>{' '}
           <span className="font-mono font-semibold">{(parseFloat(config.priceThreshold) * 100).toFixed(0)}¢</span>

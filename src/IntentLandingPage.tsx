@@ -1,4 +1,10 @@
 import Link from 'next/link';
+import { getTrendingEvents } from './lib/markets/server';
+import type { MarketEvent, Platform } from './lib/markets/types';
+import { EventCard } from './markets/EventCard';
+import { JsonLd } from './site/JsonLd';
+import { SiteFooter } from './site/SiteFooter';
+import { SiteHeader } from './site/SiteHeader';
 
 type Section = {
   title: string;
@@ -26,12 +32,14 @@ type IntentLandingPageProps = {
   sections: Section[];
   faqs: FAQ[];
   relatedGuides?: RelatedGuide[];
+  /** Limits the live markets to one platform */
+  platform?: Platform;
 };
 
 const primaryButtonClass =
   'inline-flex h-11 items-center justify-center rounded-lg bg-cyan-500 px-6 text-sm font-semibold text-black shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all hover:bg-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300';
 
-export default function IntentLandingPage({
+export default async function IntentLandingPage({
   eyebrow,
   title,
   accent,
@@ -40,7 +48,11 @@ export default function IntentLandingPage({
   sections,
   faqs,
   relatedGuides = [],
+  platform,
 }: IntentLandingPageProps) {
+  const events = (await getTrendingEvents().catch((): MarketEvent[] => []))
+    .filter(e => (!platform || e.platform === platform) && e.category !== 'Sports')
+    .slice(0, 6);
   const url = `https://www.marketping.ai${canonicalPath}`;
   const structuredData = {
     '@context': 'https://schema.org',
@@ -88,30 +100,10 @@ export default function IntentLandingPage({
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-white">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
+    <div className="min-h-screen bg-background text-white">
+      <JsonLd data={structuredData} />
 
-      <nav className="border-b border-white/[0.06]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-cyan-500/20 bg-cyan-500/10 text-cyan-400">
-              ↗
-            </span>
-            MarketPing
-          </Link>
-          <div className="flex items-center gap-5 text-sm">
-            <Link href="/pricing" className="text-white/70 hover:text-white">
-              Pricing
-            </Link>
-            <Link href="/dashboard" className="text-cyan-400 hover:text-cyan-300">
-              Open dashboard
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <header className="relative border-b border-white/[0.06] px-6 py-24 text-center">
         <div className="absolute inset-0 bg-grid-lines" />
@@ -127,12 +119,26 @@ export default function IntentLandingPage({
             {description}
           </p>
           <div className="mt-9 flex justify-center gap-3">
-            <Link href="/pricing" className={primaryButtonClass}>
-              Start monitoring markets
+            <Link href="/markets" className={primaryButtonClass}>
+              Find a market to watch
             </Link>
           </div>
         </div>
       </header>
+
+      {events.length > 0 && (
+        <section className="mx-auto max-w-[1200px] px-4 pt-16 sm:px-6">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <h2 className="text-xl font-bold">
+              {platform ? `Live ${platform === 'kalshi' ? 'Kalshi' : 'Polymarket'} odds` : 'Live odds'}
+            </h2>
+            <Link href="/markets" className="text-sm font-medium text-cyan-400 hover:text-cyan-300">See all markets</Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map(event => <EventCard key={`${event.platform}:${event.id}`} event={event} />)}
+          </div>
+        </section>
+      )}
 
       <article className="mx-auto max-w-3xl px-6 py-20">
         <div className="space-y-14">
@@ -205,20 +211,12 @@ export default function IntentLandingPage({
         <p className="mx-auto mt-3 max-w-xl text-white/70">
           Select a market, set a price condition, and choose where MarketPing should notify you.
         </p>
-        <Link href="/pricing" className={`${primaryButtonClass} mt-7`}>
-          View plans
+        <Link href="/markets" className={`${primaryButtonClass} mt-7`}>
+          Browse live markets
         </Link>
       </section>
 
-      <footer className="border-t border-white/[0.06] px-6 py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-sm text-white/60">
-          <Link href="/" className="hover:text-white">MarketPing</Link>
-          <div className="flex gap-5">
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-          </div>
-        </div>
-      </footer>
-    </main>
+      <SiteFooter />
+    </div>
   );
 }

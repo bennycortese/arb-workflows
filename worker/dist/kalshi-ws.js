@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KalshiWSManager = void 0;
 const ws_1 = __importDefault(require("ws"));
+const delivery_1 = require("./delivery");
 const notifier_1 = require("./notifier");
 class KalshiWSManager {
     // ticker (uppercase) → subscriptions watching it
@@ -94,8 +95,10 @@ class KalshiWSManager {
             return;
         // last_price fires on every trade; yes_bid only fires on orderbook changes
         // (bid-only was causing slow/missed updates on thin 15-min markets)
-        const rawPrice = msg.msg?.last_price ?? msg.msg?.yes_bid ?? 0;
-        const price = rawPrice / 100;
+        const price = tickerPrice(msg.msg);
+        // Never fall back to 0: that would fire every "below" alert on the market
+        if (price === null)
+            return;
         const entries = this.subs.get(ticker.toUpperCase());
         if (!entries)
             return;
@@ -113,6 +116,8 @@ class KalshiWSManager {
             return;
         const node = wf.nodes.find((n) => n.id === nodeId);
         if (!node)
+            return;
+        if (!(0, delivery_1.canDeliver)(wf, nodeId))
             return;
         const threshold = parseFloat(node.config?.priceThreshold ?? '0.5');
         const direction = node.config?.direction ?? 'any';
@@ -138,3 +143,10 @@ class KalshiWSManager {
     }
 }
 exports.KalshiWSManager = KalshiWSManager;
+/** Kalshi sends dollar strings ("0.5300"); older messages carried integer cents */
+function tickerPrice(msg) {
+    const dollars = msg.price_dollars ?? msg.last_price_dollars ?? msg.yes_bid_dollars;
+    const cents = msg.last_price ?? msg.price ?? msg.yes_bid;
+    const price = dollars !== undefined ? parseFloat(dollars) : cents !== undefined ? Number(cents) / 100 : NaN;
+    return Number.isFinite(price) ? price : null;
+}

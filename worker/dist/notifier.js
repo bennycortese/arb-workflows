@@ -4,9 +4,10 @@ exports.notify = notify;
 const crypto_1 = require("crypto");
 const template_1 = require("./template");
 const retry_1 = require("./retry");
+const delivery_1 = require("./delivery");
 async function notify(workflow, sourceNode, price, supabase) {
     const vars = notificationVars(sourceNode, price);
-    const actions = connectedActions(workflow, sourceNode.id);
+    const actions = (0, delivery_1.connectedActions)(workflow, sourceNode.id);
     const results = [{
             nodeId: sourceNode.id,
             type: sourceNode.type,
@@ -75,19 +76,6 @@ async function notify(workflow, sourceNode, price, supabase) {
     if (supabase)
         await logRun(supabase, workflow.id, results);
     return results;
-}
-function connectedActions(workflow, sourceNodeId) {
-    const actions = workflow.nodes.filter(node => node.type === 'discord' ||
-        node.type === 'email' ||
-        node.type === 'sms' ||
-        node.type === 'webhook' ||
-        node.type === 'telegram' ||
-        node.type === 'slack');
-    const edges = workflow.edges ?? [];
-    if (edges.length === 0)
-        return actions;
-    const connectedIds = new Set(edges.filter(edge => edge.source === sourceNodeId).map(edge => edge.target));
-    return actions.filter(action => connectedIds.has(action.id));
 }
 function notificationVars(sourceNode, price) {
     const platform = sourceNode.type === 'kalshi' ? 'Kalshi' : 'Polymarket';
@@ -248,6 +236,10 @@ async function sendSlack(webhookUrl, text) {
         throw new Error(`Slack webhook failed: ${response.status} ${response.statusText}`);
 }
 async function logRun(supabase, workflowId, results) {
+    const hasDeliveryOrError = results.some(result => result.status === 'error' ||
+        (result.status === 'ok' && result.type !== 'kalshi' && result.type !== 'polymarket'));
+    if (!hasDeliveryOrError)
+        return;
     const finishedAt = new Date().toISOString();
     const status = results.some(result => result.status === 'error') ? 'error' : 'success';
     const { error: runError } = await supabase.from('workflow_runs').insert({

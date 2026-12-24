@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 600;
+
 const sections = [
   {
     title: 'Automated price alerts for Kalshi markets',
@@ -81,6 +83,7 @@ export default function KalshiAlertsPage() {
       accent="without constant refreshing."
       description="Monitor Kalshi market probabilities and receive an alert when the YES price moves above or below the threshold you choose."
       canonicalPath="/kalshi-alerts"
+      platform="kalshi"
       sections={sections}
       faqs={faqs}
       relatedGuides={[

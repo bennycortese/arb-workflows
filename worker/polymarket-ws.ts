@@ -1,5 +1,6 @@
 import WebSocket from 'ws';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { canDeliver } from './delivery';
 import { notify } from './notifier';
 import { fetchWithRetry } from './retry';
 
@@ -228,6 +229,8 @@ export class PolymarketWSManager {
     if (!node) return;
     // The node was edited and we have not been told yet: this price is not its price
     if (node.config?.marketSlug !== slug || parseOutcomeIndex(node.config?.outcomeIndex) !== outcomeIndex) return;
+
+    if (!canDeliver(wf, nodeId)) return;
 
     const threshold = parseFloat(node.config?.priceThreshold ?? '0.5');
     const direction = node.config?.direction ?? 'any';

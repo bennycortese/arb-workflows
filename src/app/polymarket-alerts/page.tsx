@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 600;
+
 const sections = [
   {
     title: 'Follow Polymarket probabilities automatically',
@@ -81,6 +83,7 @@ export default function PolymarketAlertsPage() {
       accent="the outcomes you follow."
       description="Choose a Polymarket event and outcome, set a probability threshold, and receive an alert when the market crosses it."
       canonicalPath="/polymarket-alerts"
+      platform="polymarket"
       sections={sections}
       faqs={faqs}
       relatedGuides={[

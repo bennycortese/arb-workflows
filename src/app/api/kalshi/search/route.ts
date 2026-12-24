@@ -4,6 +4,7 @@ import { normalizeMarketIdentifier } from '../../../../lib/marketInput';
 import { fetchWithRetry } from '../../../../lib/retry';
 
 const BASE = 'https://api.elections.kalshi.com/trade-api/v2';
+const SEARCH = 'https://api.elections.kalshi.com/v1/search/series';
 
 async function kalshiFetch(url: string, apiKey: string | null) {
   return fetchWithRetry(url, {
@@ -103,23 +104,27 @@ export async function GET(request: NextRequest) {
       if (directEvent) return NextResponse.json({ markets: directEvent });
     }
 
-    // Strategy 2: full-text search
-    const searchUrl = new URL(`${BASE}/markets`);
-    searchUrl.searchParams.set('limit', '25');
-    searchUrl.searchParams.set('status', 'open');
-    searchUrl.searchParams.set('search', q);
-
-    const res = await kalshiFetch(searchUrl.toString(), apiKey);
+    // Strategy 2: full-text search. /markets has no text search: it ignores `search`
+    // and returns unrelated parlays, so use the endpoint behind kalshi.com's search box.
+    const res = await kalshiFetch(`${SEARCH}?query=${encodeURIComponent(q)}&page_size=5`, null);
     if (!res.ok) {
-      return NextResponse.json(
-        { error: `Kalshi API error: ${res.statusText}` },
-        { status: res.status }
-      );
+      return NextResponse.json({ error: `Kalshi search failed (${res.status})` }, { status: 502 });
     }
-
-    const data = await res.json();
-    const markets: any[] = data.markets || [];
-    return NextResponse.json({ markets: markets.slice(0, 9) });
+    const data: { current_page?: any[] } = await res.json();
+    const markets = (data.current_page ?? []).flatMap(event =>
+      (event.markets ?? [])
+        .filter((m: any) => !m.result)
+        .map((m: any) => ({
+          ticker: m.ticker,
+          event_ticker: event.event_ticker,
+          title: event.event_title,
+          yes_sub_title: m.yes_subtitle,
+          no_sub_title: m.no_subtitle,
+          yes_bid: m.yes_bid,
+          category: event.category,
+        }))
+        .sort((a: any, b: any) => (b.yes_bid ?? 0) - (a.yes_bid ?? 0)));
+    return NextResponse.json({ markets: markets.slice(0, 60) });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

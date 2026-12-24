@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { KalshiWSManager } from '../kalshi-ws';
 import { notify } from '../notifier';
 
@@ -131,6 +131,18 @@ describe('KalshiWSManager — observer processes messages continuously', () => {
     expect(processUpdateSpy).toHaveBeenCalledWith('wf-1', 'node-1', 'kalshi', 'TICKER', 0.72);
   });
 
+  it('reads dollar prices, and never treats a missing price as 0¢', async () => {
+    const { supabase } = makeSupabase(makeWorkflow());
+    const manager = new KalshiWSManager('api-key', supabase as any);
+    manager.watch('TICKER', 'wf-1', 'node-1');
+    const spy = vi.spyOn(manager as any, 'processUpdate').mockResolvedValue(undefined);
+
+    await (manager as any).handleMessage({ type: 'ticker', msg: { market_ticker: 'TICKER', price_dollars: '0.4800' } });
+    await (manager as any).handleMessage({ type: 'ticker', msg: { market_ticker: 'TICKER' } });
+
+    expect(spy.mock.calls.map(c => c[4])).toEqual([0.48]);
+  });
+
   it('ignores non-ticker message types', async () => {
     const workflow = makeWorkflow();
     const { supabase } = makeSupabase(workflow);
@@ -187,6 +199,20 @@ describe('KalshiWSManager — observer processes messages continuously', () => {
 describe('KalshiWSManager — anti-spam deduplication', () => {
   beforeEach(() => {
     mockNotify.mockClear();
+    vi.stubEnv('AGENT_MAIL_API_KEY', 'test-key');
+  });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('leaves the alert unclaimed when the email key is missing', async () => {
+    vi.stubEnv('AGENT_MAIL_API_KEY', '');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { supabase } = makeSupabase(makeWorkflow());
+    const manager = new KalshiWSManager('api-key', supabase as any);
+
+    await processUpdate(manager, 0.50);
+
+    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(mockNotify).not.toHaveBeenCalled();
   });
 
   it('notifies on the first threshold crossing', async () => {

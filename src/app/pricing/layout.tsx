@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Pricing',
-  description: 'MarketPing pricing for unlimited Kalshi and Polymarket monitoring workflows, price alerts, and notification integrations.',
+  title: 'Pricing: Free & Pro Plans',
+  description: 'MarketPing is free for one active alert workflow. Pro is $19 a month or $149 a year for unlimited Kalshi and Polymarket alerts and every delivery channel.',
   alternates: { canonical: '/pricing' },
 };
 
