@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fillTemplate } from './template';
-import { WorkflowGraph } from './workflowGraph';
+import { hasSelectedMarket, WorkflowGraph } from './workflowGraph';
 import { assertTelegramChatSignature, sendTelegramMessage } from './telegram';
 import { fetchWithRetry } from './retry';
 
@@ -291,9 +291,10 @@ async function fetchPolymarketPrice(
   const data = await resp.json() as { question?: string; outcomePrices?: string; outcomes?: string }[];
   const market = data[0];
   if (!market) throw new Error('Polymarket market is no longer available. Reselect this market.');
-  const prices: number[] = JSON.parse(market.outcomePrices ?? '[]');
+  // Gamma returns prices as strings, e.g. '["0.65", "0.35"]'
+  const prices: (string | number)[] = JSON.parse(market.outcomePrices ?? '[]');
   const outcomes: string[] = JSON.parse(market.outcomes ?? '[]');
-  const price = prices[outcomeIndex];
+  const price = Number.parseFloat(String(prices[outcomeIndex]));
   if (!Number.isFinite(price)) {
     throw new Error('Polymarket outcome is no longer available. Reselect this market.');
   }
@@ -326,6 +327,18 @@ export async function evaluateAndNotify(
 
   // ── Step 1: Evaluate source nodes ──────────────────────────────────────────
   for (const node of workflow.nodes.filter(n => n.type === 'kalshi' || n.type === 'polymarket')) {
+    // Never query with a blank market: both APIs answer with a list of unrelated
+    // markets. Scheduled runs skip so unfinished workflows don't fill the history.
+    if (!hasSelectedMarket(node)) {
+      results.push({
+        nodeId: node.id,
+        type: node.type,
+        status: triggeredBy === 'manual' ? 'error' : 'skip',
+        message: `No ${node.type === 'kalshi' ? 'Kalshi' : 'Polymarket'} market selected`,
+      });
+      continue;
+    }
+
     try {
       let price = 0;
       let title = '';

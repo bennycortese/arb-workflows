@@ -97,7 +97,7 @@ describe('source node contracts', () => {
       const fetchMock = vi.fn().mockResolvedValue(okJson([{
         question: 'Will the bill pass?',
         outcomes: JSON.stringify(['Yes', 'No']),
-        outcomePrices: JSON.stringify([0.62, 0.38]),
+        outcomePrices: JSON.stringify(['0.62', '0.38']),
       }]));
       vi.stubGlobal('fetch', fetchMock);
 
@@ -143,7 +143,7 @@ describe('source node contracts', () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson([{
         question: 'Will the bill pass?',
         outcomes: JSON.stringify(['Yes']),
-        outcomePrices: JSON.stringify([0.62]),
+        outcomePrices: JSON.stringify(['0.62']),
       }])));
 
       const results = await evaluateAndNotify({
@@ -160,6 +160,37 @@ describe('source node contracts', () => {
         status: 'error',
         message: 'Polymarket outcome is no longer available. Reselect this market.',
       }));
+    });
+  });
+
+  describe('blank markets', () => {
+    const sources = [
+      node('kalshi', { marketTicker: '', priceThreshold: '0.50', direction: 'any' }),
+      node('polymarket', { marketSlug: ' ', outcomeIndex: '0', priceThreshold: '0.50', direction: 'any' }),
+    ];
+
+    it('skips scheduled runs without calling a provider or writing history', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const supabase = { rpc: vi.fn(), from: vi.fn() };
+
+      const results = await evaluateAndNotify(
+        { id: 'wf-blank', nodes: sources }, 'cron', supabase as never,
+      );
+
+      expect(results).toEqual([
+        expect.objectContaining({ status: 'skip', message: 'No Kalshi market selected' }),
+        expect.objectContaining({ status: 'skip', message: 'No Polymarket market selected' }),
+      ]);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(supabase.rpc).not.toHaveBeenCalled();
+      expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it('reports an error when the user runs the workflow manually', async () => {
+      vi.stubGlobal('fetch', vi.fn());
+      const results = await evaluateAndNotify({ id: 'wf-blank', nodes: sources }, 'manual', null);
+      expect(results.map(result => result.status)).toEqual(['error', 'error']);
     });
   });
 

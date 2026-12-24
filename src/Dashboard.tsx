@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from './@/components/ui/button';
 import { summarizeRun } from './lib/runHistory';
+import { hasSelectedMarket } from './lib/workflowGraph';
 import {
   workflowsAtom, activeWorkflowIdAtom, Workflow, WorkflowNode, WorkflowEdge,
   workflowsLoadedAtom, saveWorkflowAtom, deleteWorkflowAtom,
@@ -429,6 +430,11 @@ export default function Dashboard() {
   async function toggleWorkflow(id: string) {
     const workflow = workflows.find(w => w.id === id);
     if (!workflow) return;
+
+    if (!workflow.enabled && !workflow.nodes.every(hasSelectedMarket)) {
+      alert('Select a market for every Kalshi and Polymarket source before turning this workflow on.');
+      return;
+    }
 
     const updated = { ...workflow, enabled: !workflow.enabled };
     const response = await fetch('/api/workflows/save', {

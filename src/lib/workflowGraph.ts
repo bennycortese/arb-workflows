@@ -11,6 +11,14 @@ export const ACTION_TYPES = new Set([
 export function isSourceType(type: string): boolean { return SOURCE_TYPES.has(type); }
 export function isActionType(type: string): boolean { return ACTION_TYPES.has(type); }
 
+/** False when a source node has no market chosen yet. Always true for other nodes. */
+export function hasSelectedMarket(node: { type: string; config?: unknown }): boolean {
+  if (!isSourceType(node.type)) return true;
+  const config = (node.config ?? {}) as { marketTicker?: string; marketSlug?: string };
+  const market = node.type === 'kalshi' ? config.marketTicker : config.marketSlug;
+  return Boolean(market?.trim());
+}
+
 export interface GraphEdge { source: string; target: string; }
 export interface GraphNode  { id: string; type: string; }
 
