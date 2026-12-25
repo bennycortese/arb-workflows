@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.KalshiWSManager = void 0;
 const ws_1 = __importDefault(require("ws"));
 const delivery_1 = require("./delivery");
+const market_title_1 = require("./market-title");
 const notifier_1 = require("./notifier");
 class KalshiWSManager {
     // ticker (uppercase) → subscriptions watching it
@@ -138,7 +139,7 @@ class KalshiWSManager {
         }
         if (claimed === true) {
             console.log(`[kalshi-ws] threshold crossed — ${marketKey} @ ${(price * 100).toFixed(0)}¢`);
-            await (0, notifier_1.notify)(wf, node, price, this.supabase);
+            await (0, notifier_1.notify)(wf, node, price, this.supabase, await (0, market_title_1.fetchKalshiTitle)(marketKey));
         }
     }
 }

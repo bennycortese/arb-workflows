@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PolymarketWSManager = void 0;
 const ws_1 = __importDefault(require("ws"));
 const delivery_1 = require("./delivery");
+const market_title_1 = require("./market-title");
 const notifier_1 = require("./notifier");
 const retry_1 = require("./retry");
 const WS_URL = 'wss://ws-subscriptions-clob.polymarket.com/ws/market';
@@ -15,6 +16,8 @@ class PolymarketWSManager {
     subs = new Map();
     // slug → outcome token IDs, in outcomeIndex order
     slugToTokens = new Map();
+    // slug → alert titles, in outcomeIndex order
+    slugToTitles = new Map();
     // outcome token ID → last mid price seen on the current connection
     lastPrice = new Map();
     // outcome token ID → tail of its update queue, so claims run in feed order
@@ -119,6 +122,11 @@ class PolymarketWSManager {
                     return;
                 }
                 this.slugToTokens.set(slug, tokenIds);
+                const { question, outcomes } = data[0];
+                if (question) {
+                    const labels = JSON.parse(outcomes ?? '[]');
+                    this.slugToTitles.set(slug, tokenIds.map((_, i) => (0, market_title_1.marketTitle)(question, labels[i])));
+                }
                 // Read after the await: workflows may have been removed or added meanwhile
                 const pending = this.pendingSlugs.get(slug) ?? [];
                 this.pendingSlugs.delete(slug);
@@ -249,7 +257,7 @@ class PolymarketWSManager {
         }
         if (claimed === true) {
             console.log(`[polymarket-ws] threshold crossed — ${slug} @ ${(price * 100).toFixed(0)}¢`);
-            await (0, notifier_1.notify)(wf, node, price, this.supabase);
+            await (0, notifier_1.notify)(wf, node, price, this.supabase, this.slugToTitles.get(slug)?.[outcomeIndex]);
         }
     }
 }

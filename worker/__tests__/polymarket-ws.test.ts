@@ -40,6 +40,7 @@ const EPOCH = '371564ca-edde-4579-80fc-a75df4de108f';
 const gammaMarket = {
   conditionId: CONDITION,
   slug: SLUG,
+  question: 'Jazz vs. Knicks',
   outcomes: '["Jazz", "Knicks"]',
   outcomePrices: '["0.485", "0.515"]',
   clobTokenIds: JSON.stringify([TOKEN_0, TOKEN_1]),
@@ -265,6 +266,7 @@ describe('prices', () => {
     await flush();
     expect(mockNotify).toHaveBeenCalledTimes(1);
     expect(mockNotify.mock.calls[0][2]).toBe(0.69);
+    expect(mockNotify.mock.calls[0][4]).toBe('Jazz vs. Knicks (Knicks)');
   });
 
   it('does not touch the database when the mid price is unchanged', async () => {

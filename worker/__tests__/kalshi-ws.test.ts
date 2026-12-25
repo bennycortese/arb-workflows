@@ -6,6 +6,8 @@ vi.mock('../notifier', () => ({
   notify: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('../market-title', () => ({ fetchKalshiTitle: vi.fn().mockResolvedValue('Fed decision') }));
+
 const mockNotify = vi.mocked(notify);
 
 // ---- Fixtures ----------------------------------------------------------------
@@ -276,6 +278,7 @@ describe('KalshiWSManager — anti-spam deduplication', () => {
     await processUpdate(manager, 0.55);
     await processUpdate(manager, 0.60);
     expect(mockNotify).toHaveBeenCalledTimes(1); // still just the one
+    expect(mockNotify.mock.calls[0][4]).toBe('Fed decision');
   });
 });
 

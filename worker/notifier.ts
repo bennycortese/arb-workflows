@@ -37,9 +37,10 @@ export async function notify(
   workflow: Workflow,
   sourceNode: WorkflowNode,
   price: number,
-  supabase?: SupabaseClient
+  supabase?: SupabaseClient,
+  title?: string
 ): Promise<NotificationResult[]> {
-  const vars = notificationVars(sourceNode, price);
+  const vars = notificationVars(sourceNode, price, title);
   const actions = connectedActions(workflow, sourceNode.id);
   const results: NotificationResult[] = [{
     nodeId: sourceNode.id,
@@ -130,7 +131,7 @@ export async function notify(
   return results;
 }
 
-function notificationVars(sourceNode: WorkflowNode, price: number): Record<string, string> {
+function notificationVars(sourceNode: WorkflowNode, price: number, title?: string): Record<string, string> {
   const platform = sourceNode.type === 'kalshi' ? 'Kalshi' : 'Polymarket';
   const marketKey = sourceNode.type === 'kalshi'
     ? stringConfig(sourceNode, 'marketTicker')
@@ -139,7 +140,7 @@ function notificationVars(sourceNode: WorkflowNode, price: number): Record<strin
 
   return {
     platform,
-    market: marketKey,
+    market: title || marketKey,
     price: `${(price * 100).toFixed(0)}¢`,
     threshold: `${(threshold * 100).toFixed(0)}¢`,
     direction: stringConfig(sourceNode, 'direction') || 'any',

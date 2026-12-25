@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createHmac } from 'crypto';
+import { fetchKalshiTitle } from '../market-title';
 import { notify } from '../notifier';
 
 const AGENTMAIL_ENDPOINT =
@@ -614,5 +615,26 @@ describe('notify — Polymarket source node', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.text).toContain('will-it-rain');
     expect(body.text).toContain('https://polymarket.com/event/will-it-rain');
+  });
+});
+
+describe('market names in alerts', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it.each([['Fed decision (No)', 'Fed decision (No) hit 50¢'], [undefined, 'TICKER-A hit 50¢']])(
+    'uses the title, or the ID when there is none (%s)', async (title, content) => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+      vi.stubGlobal('fetch', fetchMock);
+      await notify({ id: 'wf', nodes: [makeKalshiNode(), makeDiscordNode()] }, makeKalshiNode(), 0.5, undefined, title);
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body).content).toBe(content);
+    });
+});
+
+describe('fetchKalshiTitle', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives up quietly when Kalshi is unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    await expect(fetchKalshiTitle('kx-a')).resolves.toBeUndefined();
   });
 });

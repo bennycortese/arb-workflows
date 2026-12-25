@@ -119,8 +119,28 @@ describe('source node contracts', () => {
       }));
     });
 
+    it('skips an ended market instead of logging an error', async () => {
+      const fetchMock = vi.fn(async (url: string | URL) => okJson(String(url).includes('closed=true') ? [{
+        question: 'Will the bill pass?', outcomes: '["Yes", "No"]', outcomePrices: '["1", "0"]',
+      }] : []));
+      vi.stubGlobal('fetch', fetchMock);
+      const supabase = { rpc: vi.fn().mockResolvedValue({ data: false, error: null }), from: vi.fn() };
+
+      const results = await evaluateAndNotify({
+        id: 'wf-poly-ended',
+        nodes: [node('polymarket', {
+          marketSlug: 'ended', outcomeIndex: '0', priceThreshold: '0.50', direction: 'above',
+        })],
+      }, 'cron', supabase as any);
+
+      expect(results).toEqual([expect.objectContaining({
+        status: 'skip', message: 'Will the bill pass? finalized at 100¢',
+      })]);
+      expect(supabase.from).not.toHaveBeenCalled(); // nothing written to the run history
+    });
+
     it('returns a clear error when the market cannot be found', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson([])));
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => okJson([])));
 
       const results = await evaluateAndNotify({
         id: 'wf-poly-missing',
@@ -431,7 +451,7 @@ describe('workflow evaluation contracts', () => {
   });
 
   it('suppresses the same automated error for six hours', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson([])));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => okJson([])));
     const insert = vi.fn().mockResolvedValue({ error: null });
     const update = vi.fn();
     const existingResults = [{

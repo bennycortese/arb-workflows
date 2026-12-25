@@ -1,6 +1,7 @@
 import WebSocket from 'ws';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { canDeliver } from './delivery';
+import { fetchKalshiTitle } from './market-title';
 import { notify } from './notifier';
 
 interface Subscription {
@@ -149,7 +150,7 @@ export class KalshiWSManager {
 
     if (claimed === true) {
       console.log(`[kalshi-ws] threshold crossed — ${marketKey} @ ${(price * 100).toFixed(0)}¢`);
-      await notify(wf, node, price, this.supabase);
+      await notify(wf, node, price, this.supabase, await fetchKalshiTitle(marketKey));
     }
   }
 }

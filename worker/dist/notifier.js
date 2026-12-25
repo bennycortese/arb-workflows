@@ -5,8 +5,8 @@ const crypto_1 = require("crypto");
 const template_1 = require("./template");
 const retry_1 = require("./retry");
 const delivery_1 = require("./delivery");
-async function notify(workflow, sourceNode, price, supabase) {
-    const vars = notificationVars(sourceNode, price);
+async function notify(workflow, sourceNode, price, supabase, title) {
+    const vars = notificationVars(sourceNode, price, title);
     const actions = (0, delivery_1.connectedActions)(workflow, sourceNode.id);
     const results = [{
             nodeId: sourceNode.id,
@@ -77,7 +77,7 @@ async function notify(workflow, sourceNode, price, supabase) {
         await logRun(supabase, workflow.id, results);
     return results;
 }
-function notificationVars(sourceNode, price) {
+function notificationVars(sourceNode, price, title) {
     const platform = sourceNode.type === 'kalshi' ? 'Kalshi' : 'Polymarket';
     const marketKey = sourceNode.type === 'kalshi'
         ? stringConfig(sourceNode, 'marketTicker')
@@ -85,7 +85,7 @@ function notificationVars(sourceNode, price) {
     const threshold = parseFloat(stringConfig(sourceNode, 'priceThreshold') || '0.5');
     return {
         platform,
-        market: marketKey,
+        market: title || marketKey,
         price: `${(price * 100).toFixed(0)}¢`,
         threshold: `${(threshold * 100).toFixed(0)}¢`,
         direction: stringConfig(sourceNode, 'direction') || 'any',

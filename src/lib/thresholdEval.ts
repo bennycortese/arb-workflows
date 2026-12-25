@@ -281,15 +281,20 @@ async function fetchKalshiPrice(
 async function fetchPolymarketPrice(
   marketSlug: string,
   outcomeIndex: number
-): Promise<{ price: number; title: string; outcomeLabel: string }> {
-  const url = `https://gamma-api.polymarket.com/markets?slug=${encodeURIComponent(marketSlug)}&limit=1`;
-  const resp = await fetchWithRetry(url, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!resp.ok) throw new Error(`Polymarket API ${resp.status}`);
-  const data = await resp.json() as { question?: string; outcomePrices?: string; outcomes?: string }[];
-  const market = data[0];
+): Promise<{ price: number; title: string; outcomeLabel: string; finalized: boolean }> {
+  type GammaMarket = { question?: string; outcomePrices?: string; outcomes?: string };
+  const find = async (extra = ''): Promise<GammaMarket | undefined> => {
+    const url = `https://gamma-api.polymarket.com/markets?slug=${encodeURIComponent(marketSlug)}&limit=1${extra}`;
+    const resp = await fetchWithRetry(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) throw new Error(`Polymarket API ${resp.status}`);
+    return (await resp.json() as GammaMarket[])[0];
+  };
+  const open = await find();
+  // Gamma leaves ended markets out unless they are asked for
+  const market = open ?? await find('&closed=true');
   if (!market) throw new Error('Polymarket market is no longer available. Reselect this market.');
   // Gamma returns prices as strings, e.g. '["0.65", "0.35"]'
   const prices: (string | number)[] = JSON.parse(market.outcomePrices ?? '[]');
@@ -302,6 +307,7 @@ async function fetchPolymarketPrice(
     price,
     title: market.question ?? marketSlug,
     outcomeLabel: outcomes[outcomeIndex] ?? 'outcome',
+    finalized: !open,
   };
 }
 
@@ -404,11 +410,25 @@ export async function evaluateAndNotify(
 
         const threshold = parseFloat(priceThreshold ?? '0.5');
         vars.platform  = 'Polymarket';
-        vars.market    = title;
+        // "Yes" is implied; any other outcome is named
+        vars.market    = fetched.outcomeLabel === 'Yes' ? title : `${title} (${fetched.outcomeLabel})`;
         vars.price     = `${(price * 100).toFixed(0)}¢`;
         vars.threshold = `${(threshold * 100).toFixed(0)}¢`;
         vars.direction = direction ?? 'any';
         vars.url       = `https://polymarket.com/event/${marketSlug}`;
+
+        if (fetched.finalized) {
+          await resolveDedup(
+            workflow.id, node.id, 'polymarket', marketSlug, price, false, triggeredBy, supabase
+          );
+          results.push({
+            nodeId: node.id,
+            type: 'polymarket',
+            status: 'skip',
+            message: `${title} finalized at ${vars.price}`,
+          });
+          continue;
+        }
 
         const inZone =
           direction === 'any' ||

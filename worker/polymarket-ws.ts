@@ -1,6 +1,7 @@
 import WebSocket from 'ws';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { canDeliver } from './delivery';
+import { marketTitle } from './market-title';
 import { notify } from './notifier';
 import { fetchWithRetry } from './retry';
 
@@ -19,6 +20,8 @@ export class PolymarketWSManager {
   private subs = new Map<string, Subscription[]>();
   // slug → outcome token IDs, in outcomeIndex order
   private slugToTokens = new Map<string, string[]>();
+  // slug → alert titles, in outcomeIndex order
+  private slugToTitles = new Map<string, string[]>();
   // outcome token ID → last mid price seen on the current connection
   private lastPrice = new Map<string, number>();
   // outcome token ID → tail of its update queue, so claims run in feed order
@@ -121,12 +124,17 @@ export class PolymarketWSManager {
           { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) }
         );
         if (!res.ok) throw new Error(`Gamma API ${res.status}`);
-        const data = await res.json() as { clobTokenIds?: string }[];
+        const data = await res.json() as { clobTokenIds?: string; question?: string; outcomes?: string }[];
         // Gamma returns this array JSON-encoded as a string
         const tokenIds: string[] = JSON.parse(data[0]?.clobTokenIds ?? '[]');
         if (tokenIds.length === 0) { console.error('[polymarket-ws] no clobTokenIds for slug:', slug); return; }
 
         this.slugToTokens.set(slug, tokenIds);
+        const { question, outcomes } = data[0];
+        if (question) {
+          const labels: string[] = JSON.parse(outcomes ?? '[]');
+          this.slugToTitles.set(slug, tokenIds.map((_, i) => marketTitle(question, labels[i])));
+        }
         // Read after the await: workflows may have been removed or added meanwhile
         const pending = this.pendingSlugs.get(slug) ?? [];
         this.pendingSlugs.delete(slug);
@@ -253,7 +261,7 @@ export class PolymarketWSManager {
 
     if (claimed === true) {
       console.log(`[polymarket-ws] threshold crossed — ${slug} @ ${(price * 100).toFixed(0)}¢`);
-      await notify(wf, node, price, this.supabase);
+      await notify(wf, node, price, this.supabase, this.slugToTitles.get(slug)?.[outcomeIndex]);
     }
   }
 }
