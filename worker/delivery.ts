@@ -27,6 +27,14 @@ function missingKey(type: string, env: NodeJS.ProcessEnv): string | null {
   return null;
 }
 
+/** Channels this worker can't send on, with the first setting each one lacks. */
+export function missingDeliveryKeys(env: NodeJS.ProcessEnv = process.env): { type: string; key: string }[] {
+  return [...ACTION_TYPES].flatMap(type => {
+    const key = missingKey(type, env);
+    return key ? [{ type, key }] : [];
+  });
+}
+
 const warned = new Set<string>();
 
 /**

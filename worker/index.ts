@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { missingDeliveryKeys } from './delivery';
 import { KalshiWSManager } from './kalshi-ws';
 import { PolymarketWSManager } from './polymarket-ws';
 
@@ -36,6 +37,11 @@ function unregisterWorkflow(workflowId: string) {
 
 async function bootstrap() {
   console.log('[worker] starting…');
+
+  // Say so in the deploy log, rather than only when the first alert fires.
+  for (const { type, key } of missingDeliveryKeys()) {
+    console.warn(`[worker] ${key} not set: ${type} alerts will wait for the 5-minute check`);
+  }
 
   // 1. Load all currently enabled workflows
   const { data: workflows, error } = await supabase

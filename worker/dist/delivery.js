@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.connectedActions = connectedActions;
+exports.missingDeliveryKeys = missingDeliveryKeys;
 exports.canDeliver = canDeliver;
 const ACTION_TYPES = new Set(['discord', 'email', 'sms', 'webhook', 'telegram', 'slack']);
 /** Actions fed by a source node. Workflows without edges send to every action. */
@@ -26,6 +27,13 @@ function missingKey(type, env) {
             return 'TWILIO_PHONE_NUMBER';
     }
     return null;
+}
+/** Channels this worker can't send on, with the first setting each one lacks. */
+function missingDeliveryKeys(env = process.env) {
+    return [...ACTION_TYPES].flatMap(type => {
+        const key = missingKey(type, env);
+        return key ? [{ type, key }] : [];
+    });
 }
 const warned = new Set();
 /**

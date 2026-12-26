@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const supabase_js_1 = require("@supabase/supabase-js");
+const delivery_1 = require("./delivery");
 const kalshi_ws_1 = require("./kalshi-ws");
 const polymarket_ws_1 = require("./polymarket-ws");
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -33,6 +34,10 @@ function unregisterWorkflow(workflowId) {
 }
 async function bootstrap() {
     console.log('[worker] starting…');
+    // Say so in the deploy log, rather than only when the first alert fires.
+    for (const { type, key } of (0, delivery_1.missingDeliveryKeys)()) {
+        console.warn(`[worker] ${key} not set: ${type} alerts will wait for the 5-minute check`);
+    }
     // 1. Load all currently enabled workflows
     const { data: workflows, error } = await supabase
         .from('workflows')
